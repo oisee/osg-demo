@@ -30,7 +30,8 @@ comparison (appendix A).
   login to the tenant. The ABAP schema's owner (`SAPA4H` on A4H) is the
   simplest; any login that can read the schema will do, and the doctor can
   set up a dedicated read-only one ("Without the schema owner").
-- An open-steamgate checkout at the book's tag with `npm ci` done.
+- An open-steamgate checkout at the book's tag with `npm ci && npm run
+  bootstrap` done once (appendix A).
   Commands with `osd` run in that checkout as `node bin/osd.mjs`.
 
 ## Put the fleet there
@@ -337,8 +338,9 @@ chapter's run used the schema owner and did not create a reader.
 - Screens, GUI statuses, variants, component texts, secondary indexes and
   search-help assignments are "not checked": the dump does not carry their
   tables.
-- Table **contents** are never extracted. The fleet's six ships stay in
-  the dead database; their definitions come out.
+- Table **contents** are never extracted, only the definitions. Rows in
+  a dead database stay there. (This run's zip carried no rows: Take it to
+  a system says why, so the fleet's tables were empty on the sandbox.)
 - Before you publish a rescued repository, remove `extract-report.json`,
   `extract-report.md` and `.osd-hana/`: they hold local paths and the raw
   dump.
@@ -363,5 +365,5 @@ const firstDiff = (a, b) => {
 
 ```
 
-Steps 1 to 7 and 9 need a sandbox; the run above was made on an A4H
+Steps 2, 4 to 7 and 9 need a sandbox; the run above was made on an A4H
 sandbox on 2026-11-29. None is part of CI.
