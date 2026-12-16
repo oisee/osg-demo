@@ -14,7 +14,7 @@ rescued; `osd hana extract` writes it into a folder. Both read only through a
 small sidecar program, `osd-hana-dump`, whose every session is switched to
 read-only at the database level: HANA itself refuses a write, whoever logs
 on. (The one exception is optional, the doctor's setup of a read-only user,
-in the last section.)
+in "Without the schema owner" below.)
 
 The run in this chapter puts the fleet on a sandbox, reads it out of the
 sandbox's HANA with the application server left out of it, and compares
@@ -29,7 +29,7 @@ comparison (appendix A).
   `3<NN>15` for instance `NN` (an instance `02` answers on `30215`), and a
   login to the tenant. The ABAP schema's owner (`SAPA4H` on A4H) is the
   simplest; any login that can read the schema will do, and the doctor can
-  set up a dedicated read-only one (the last section).
+  set up a dedicated read-only one ("Without the schema owner").
 - An open-steamgate checkout at the book's tag with `npm ci` done.
   Commands with `osd` run in that checkout as `node bin/osd.mjs`.
 
@@ -54,8 +54,8 @@ comparison (appendix A).
    things outside the package (a gateway service, a node in the ICF tree),
    and this run keeps everything inside `$ZOSG_TMP`. The other five remove
    seven objects that do not activate on a system at this commit: four
-   tables, the two views over them and a search help. The last section
-   says why.
+   tables, the two views over two of them and a search help. "What the
+   system taught the book" says why.
 
 2. Import it into `$ZOSG_TMP` with abapGit (an offline repository, as in
    Take it to a system). The run here used `vsp git import-zip`, a
@@ -113,8 +113,9 @@ comparison (appendix A).
 
    Exit code 0. Your numbers of source rows and objects are your system's.
    The doctor does not print the schema's name. The application server was still
-   running here, and the doctor says it is not needed: everything below
-   reads the database only. On a network you do not trust, add
+   running here, and the doctor says it is not needed: the extraction
+   below reads the database only (step 9's cleanup goes through the
+   application server again). On a network you do not trust, add
    `--encrypt`.
 
 ## Read the fleet out
@@ -144,13 +145,14 @@ comparison (appendix A).
      biggest packages: $ZOSG_TMP (27, 0.1 MB)
    ```
 
-   The pattern is SQL `LIKE`: `$ZOSG_TMP%` is the package and any
-   subpackage. Without `--package` the scope would be every customer object
+   The pattern is SQL `LIKE`: `%` is any text and `_` any one character,
+   so `$ZOSG_TMP%` is the package, its subpackages, and any name that
+   differs only where the pattern has `_`. Without `--package` the scope would be every customer object
    of the system, the Z and Y objects and every local package of every
    user.
 
-6. Run it. On a terminal it asks before it reads anything; `--yes` answers
-   for a script:
+6. Run it. On a terminal it asks after the plan, before it dumps anything;
+   `--yes` answers for a script:
 
    ```sh
    node bin/osd.mjs hana extract --out /tmp/fleet-rescued --package '$ZOSG_TMP%' \
@@ -159,10 +161,11 @@ comparison (appendix A).
    ```
 
    Expected: the plan again, the warning again, a line each about the
-   dependencies the sidecar closed over (`closure: …`) and the sources it
-   read (`sources: 232 written, 0 failed to decode`), then one line per
-   table (`table TADIR: 29 rows`, `table TRDIR: 232 rows`, … `table DD27S:
-   7 rows`), and at the end, in a few seconds:
+   dependencies the sidecar closed over (`closure: …`), two about the
+   sources it read (`sources: 232 programs in 1 statements`, `sources: 232
+   written, 0 failed to decode`), then one line per table (`table TADIR:
+   29 rows`, `table TRDIR: 232 rows`, … `table DD28S: 0 rows`), and at the
+   end, in a few seconds:
 
    ```text
    catalog: 0 procedures, 0 functions, 0 views, 0 tables, 0 errors
@@ -182,14 +185,14 @@ comparison (appendix A).
 
    ```sh
    ls -A /tmp/fleet-rescued /tmp/fleet-rescued/src
-   head -1 /tmp/fleet-rescued/extract-report.md
+   sed -n 3p /tmp/fleet-rescued/extract-report.md
    ```
 
    Expected: `.abapgit.xml`, `.gitignore`, `.osd-hana`, `extract-report.json`,
    `extract-report.md` and `src`, and in `src` one folder, `zosg_tmp`: the
    package, by abapGit's PREFIX folder logic. `.osd-hana/dump` is the raw
-   dump, and `.gitignore` already names it. The report's first line is the
-   summary of step 6; its tables count every object in exactly one state
+   dump, and `.gitignore` already names it. The report's third line, after
+   its title, is the summary of step 6; its tables count every object in exactly one state
    (here 26 written and 1 unsupported, adding up to the 27 in scope).
 
 ## Compare
@@ -236,7 +239,10 @@ comparison (appendix A).
 
 9. Remove the fleet from the sandbox: the objects of `$ZOSG_TMP`, the
    package, and abapGit's offline repository for it (here with
-   `vsp git delete-objects --delete-repo`). Check that nothing is left: no object in `TADIR` with package `$ZOSG_TMP`, and no package
+   `vsp git delete-objects --delete-repo`, naming the 25 objects of
+   step 2 that came from the zip: the SQL view and the structured object
+   go with the CDS view, and the tool refuses to delete them by name).
+   Check that nothing is left: no object in `TADIR` with package `$ZOSG_TMP`, and no package
    `$ZOSG_TMP`.
 
 ## What came back
@@ -256,7 +262,7 @@ with them, not in what the tool did:
   the view's sources. The rescued file has it; cut it, and the source is
   the same.
 
-The XML is abapGit's layout, written by the converter from the dictionary
+The XML is abapGit's layout, written by the converter from the system's
 tables rather than by abapGit, so it is compared after its byte order mark
 and the whitespace between tags are dropped (`layout`, 15 files). Eight
 files still differ (`xml`), and each difference has an owner:
@@ -317,9 +323,10 @@ shows the exact SQL before anything is sent, and proves afterwards that the
 database refuses the user a write. On the systems measured it takes two
 logins, an administrator to create the user and the schema owner to grant
 `SELECT` on the schema; the doctor asks for the second one.
-`--drop-reader` removes it again. The generated password is kept in a file
-only you can read (on Linux and macOS; on Windows it has the profile's
-rights). The VS Code command then offers to log on as the reader; on the
+`--drop-reader` removes it again. On the command line the generated
+password is kept in a file only you can read (on Linux and macOS; on
+Windows it has the profile's rights); the VS Code command keeps it in VS
+Code's secret storage and then offers to log on as the reader; on the
 command line, give `--user OSD_READER` and its password as in step 4. This
 chapter's run used the schema owner and did not create a reader.
 
