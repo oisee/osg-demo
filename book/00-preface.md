@@ -87,4 +87,5 @@ match for Activate.
 | RAP | 21 Voyages as a business object | the fleet's voyages as a managed RAP object with draft: behavior definition, rules written with EML, a Fiori Elements V4 app; SAP's flight reference scenario on the same runtime |
 | Pinned by digest | 22 The fleet pinned by digest | the fleet as an OCI layer, a system of open-steamgate plus the fleet installed by digest, the book's checks against it, what such a system refuses |
 | In the browser | 23 The fleet in a browser tab | open-steamgate in vscode.dev, with nothing installed on your machine; the fleet as a web bundle: the OSD view, F8, a SQL notebook and the Airship fleet app in a browser tab; what stays on the desktop |
+| Out of a dead system | 24 The fleet out of a dead system | the fleet read back out of a sandbox's HANA database with `osd hana doctor` and `extract`, compared with what went in; what came back byte for byte, what the system changed, and what it taught the book |
 | Appendices | A Run the checks, B Take it to a system (what travels), C Limits and glossary | the automated checks, the transport list, the fine print |
