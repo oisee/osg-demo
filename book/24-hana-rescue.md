@@ -13,7 +13,8 @@ open-steamgate's `osd hana` reads it out and writes an abapGit repository
 rescued; `osd hana extract` writes it into a folder. Both read only through a
 small sidecar program, `osd-hana-dump`, whose every session is switched to
 read-only at the database level: HANA itself refuses a write, whoever logs
-on.
+on. (The one exception is optional, the doctor's setup of a read-only user,
+in the last section.)
 
 The run in this chapter puts the fleet on a sandbox, reads it out of the
 sandbox's HANA with the application server left out of it, and compares
@@ -47,15 +48,20 @@ comparison (appendix A).
    unzip -Z1 /tmp/osg-demo-hana.zip | wc -l
    ```
 
-   Expected: `56`. The first five patterns are the SEGW project, its
-   service and model, the BSP application and its ICF node: they register
+   Expected: `56`. The nine patterns remove twelve objects. The first four
+   remove five: the SEGW project, its service and model, and the BSP
+   application with its ICF node (`zosg_demo*` is both). They register
    things outside the package (a gateway service, a node in the ICF tree),
-   and this run keeps everything inside `$ZOSG_TMP`. The others are
-   objects that do not activate on a system at this commit: the last
-   section says why.
+   and this run keeps everything inside `$ZOSG_TMP`. The other five remove
+   seven objects that do not activate on a system at this commit: four
+   tables, the two views over them and a search help. The last section
+   says why.
 
 2. Import it into `$ZOSG_TMP` with abapGit (an offline repository, as in
-   Take it to a system). Expected, once abapGit has pulled the zip:
+   Take it to a system). The run here used `vsp git import-zip`, a
+   command-line tool that runs the system's own abapGit in a background job
+   (an offline repository for the package, abapGit's checks, deserialize,
+   activation). Expected, once abapGit has pulled the zip:
    sixteen classes, five reports, three tables and the cube's CDS view,
    all active, and the system's own two objects for that view, its SQL
    view `ZVOSDFLEETCUBE` and a structured object. That is 27 entries in
@@ -75,16 +81,18 @@ comparison (appendix A).
    export OSD_HANA_DUMP=$PWD/osd-hana-dump-linux-amd64
    ```
 
-   Expected: the same hash twice,
+   Expected: the hash
    `a2ddcc018a049dabc20accce092b0ca5cb72e7a6651d5c9aa1eeb3702938c68d`
-   (the second line also shows the asset name). `osd` checks it again
-   before every run and refuses a binary that is not pinned.
+   from `sha256sum`, and two lines from the pin: the asset's name, then
+   the same hash. `osd` checks the file again before every run and refuses
+   a binary that is not pinned, unless you pass `--allow-unpinned-sidecar`
+   and take its read-only claim on trust.
 
 4. Give the password through the environment; there is no `--password`
    flag, because every user of a machine can read a command line. Then
    run the doctor:
 
-   ```sh
+   ```bash
    read -rs OSD_HANA_PASSWORD && export OSD_HANA_PASSWORD
    node bin/osd.mjs hana doctor --host <host> --port 30215 --database HDB --user SAPA4H
    ```
@@ -150,9 +158,11 @@ comparison (appendix A).
    echo $?
    ```
 
-   Expected: the plan again, then one line per table the sidecar read
-   (`table TADIR: 29 rows`, `table TRDIR: 232 rows`, … `table DD27S: 7
-   rows`), and at the end, in a few seconds:
+   Expected: the plan again, the warning again, a line each about the
+   dependencies the sidecar closed over (`closure: …`) and the sources it
+   read (`sources: 232 written, 0 failed to decode`), then one line per
+   table (`table TADIR: 29 rows`, `table TRDIR: 232 rows`, … `table DD27S:
+   7 rows`), and at the end, in a few seconds:
 
    ```text
    catalog: 0 procedures, 0 functions, 0 views, 0 tables, 0 errors
@@ -225,16 +235,17 @@ comparison (appendix A).
    the two zips.
 
 9. Remove the fleet from the sandbox: the objects of `$ZOSG_TMP`, the
-   package, and abapGit's offline repository for it. Check that nothing
-   is left: no object in `TADIR` with package `$ZOSG_TMP`, and no package
+   package, and abapGit's offline repository for it (here with
+   `vsp git delete-objects --delete-repo`). Check that nothing is left: no object in `TADIR` with package `$ZOSG_TMP`, and no package
    `$ZOSG_TMP`.
 
 ## What came back
 
-Of the 27 ABAP and CDS sources that went in, 25 came back byte for byte,
-the hand-written classes and reports and the generated SEGW classes alike.
-The other two differ in what the system did with them, not in what the tool
-did:
+The zip held 28 ABAP and CDS source files, and 27 of them reached the
+system; the 28th is the test class under `missing` below. Of those 27, 25
+came back byte for byte, the hand-written classes and reports and the
+generated SEGW classes alike. The other two differ in what the system did
+with them, not in what the tool did:
 
 - **`ZCL_ZOSD_FLEET_MPC_ANN`** had lines of blanks in the zip, and the
   system stores a source line without its trailing blanks. The rescued
@@ -250,15 +261,16 @@ tables rather than by abapGit, so it is compared after its byte order mark
 and the whitespace between tags are dropped (`layout`, 15 files). Eight
 files still differ (`xml`), and each difference has an owner:
 
-- **Values the system keeps its own way.** Each job report's selection
-  text `P_RUN` comes back with the length the system stored (22; the zip
-  said 14), a 4-byte integer's internal type is `X` in the dictionary (the
+- **Values the system keeps its own way.** The three job reports'
+  selection texts come back with the length the system stored (`P_RUN`:
+  22, the zip said 14; the others likewise), a 4-byte integer's internal type is `X` in the dictionary (the
   zip said `I`), and the voyage table's two date fields come back with a
   `SHLPORIGIN` of `T` that the system set on activation.
 - **Parts the extract does not write.** The two generated SEGW classes'
   method descriptions are component texts, which the dump does not carry
-  (step 6's "could not check"). The cube's DDLS XML has no description at
-  all: at this tag the converter reads the CDS source but not its text
+  (step 6's "could not check"). The cube's DDLS XML is written with other
+  tags (`LANGU` and `SOURCE_TYPE` where the zip had `DDLANGUAGE`) and has
+  no description at all: at this tag the converter reads the CDS source but not its text
   table, so `DDTEXT` is lost
   ([open-steamgate#1045](https://github.com/oisee/open-steamgate/issues/1045)).
 
@@ -277,7 +289,7 @@ to the system, and the system was not faithful to the repository.
 
 ## What the system taught the book
 
-Step 1 left nine objects out. Six of them are there because the first
+Step 1 left twelve objects out. Seven of them are there because the first
 import, with them in, stopped partway: at this commit they do not activate
 on a system.
 
@@ -291,8 +303,8 @@ on a system.
   over a table whose fields are typed directly, and the system refuses it.
 
 abapGit activates the dictionary first, and the first import stopped
-there: the classes were in, the reports never came. With these six left out, the
-import was clean. Take it to a system lists them as travelling; they do
+there: the classes were in, the reports never came. With these seven left
+out, the import was clean. Take it to a system lists them as travelling; they do
 not yet. That, and `WITH_UNIT_TESTS`, is for the book to fix, not for the
 tools.
 
@@ -306,8 +318,10 @@ database refuses the user a write. On the systems measured it takes two
 logins, an administrator to create the user and the schema owner to grant
 `SELECT` on the schema; the doctor asks for the second one.
 `--drop-reader` removes it again. The generated password is kept in a file
-only you can read; extract then logs on as the reader. This chapter's run
-used the schema owner and did not create a reader.
+only you can read (on Linux and macOS; on Windows it has the profile's
+rights). The VS Code command then offers to log on as the reader; on the
+command line, give `--user OSD_READER` and its password as in step 4. This
+chapter's run used the schema owner and did not create a reader.
 
 ## Known limits at this tag
 
@@ -327,19 +341,19 @@ used the schema owner and did not create a reader.
 `test/hana-compare.mjs <out> [<in>]` compares a folder `osd hana extract`
 wrote with what was imported, offline: it opens no connection and reads only
 the two folders. Without `<in>` it compares with this repository's `src/`,
-which has no SEGW classes (the zip tool generates them), so step 8 hands it
-the unpacked zip. It sorts every file as above and fails only when an ABAP
+which lacks the generated SEGW classes (the zip tool generates them from
+the YAML), so step 8 hands it the unpacked zip. It sorts every file as above and fails only when an ABAP
 or CDS source differs in a way it cannot explain:
 
 <!-- code: test/hana-compare.mjs lines 73-79 -->
 ```js
-const a = readFileSync(mine, "utf8"), b = readFileSync(p, "utf8");
-if (a === b) rows.same.push(name);
-else if (cutBlanks(a) === cutBlanks(b)) rows.blanks.push(name);
-else if (name.endsWith(".asddls") && cutBlanks(a).trimEnd() === cutBlanks(cutBaseinfo(b)).trimEnd()) rows.baseinfo.push(name);
-else if (name.endsWith(".xml") && xmlLayout(a) === xmlLayout(b)) rows.layout.push(name);
-else if (name.endsWith(".xml")) rows.xml.push(`${name}  ${firstDiff(xmlLayout(a).replace(/></g, ">\n<"), xmlLayout(b).replace(/></g, ">\n<"))}`);
-else rows.differs.push(`${name}  ${firstDiff(a, b)}`);
+const firstDiff = (a, b) => {
+  const x = a.split("\n"), y = b.split("\n");
+  for (let i = 0; i < Math.max(x.length, y.length); i++)
+    if (x[i] !== y[i]) return `line ${i + 1}: ${JSON.stringify(x[i] ?? "<none>")} -> ${JSON.stringify(y[i] ?? "<none>")}`;
+  return "";
+};
+
 ```
 
 Steps 1 to 7 and 9 need a sandbox; the run above was made on an A4H

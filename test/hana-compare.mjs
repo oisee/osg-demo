@@ -25,7 +25,10 @@
 //
 // and, for every object the extract wrote, lists the files of that object in
 // <in> it did not write ("missing"), such as a test-class include the
-// system does not have. Exit 0 when no source "differs", 1 otherwise, 2 on usage.
+// system does not have. An object of <in> the extract did not write at all
+// (the package's own package.devc.xml, an object left out of the import) is
+// not listed: the extract's report says which objects were in scope. Exit 0
+// when no source "differs", 1 otherwise, 2 on usage or a file name found twice.
 import {existsSync, readdirSync, readFileSync, statSync} from "node:fs";
 import {basename, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -33,7 +36,8 @@ import {fileURLToPath} from "node:url";
 const repo = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const out = process.argv[2];
 const input = process.argv[3] ?? join(repo, "src");
-if (!out || !existsSync(join(out, "src")) || !existsSync(input)) {
+const isDir = (d) => existsSync(d) && statSync(d).isDirectory();
+if (!out || !isDir(join(out, "src")) || !isDir(input)) {
   console.error("usage: node test/hana-compare.mjs <out> [<in>]   (the folder osd hana extract wrote; what was imported)");
   process.exit(2);
 }
@@ -50,8 +54,18 @@ function files(dir) {
 
 // abapGit file names: <object>.<type>[.<part>].<ext>; package.devc.xml is the package.
 const objectOf = (name) => name.split(".").slice(0, 2).join(".");
-// Files of this repository that are not abapGit's (L2 traces) are left out.
-const ours = new Map(files(input).filter((p) => !p.endsWith(".json")).map((p) => [basename(p), p]));
+// Files of this repository that are not abapGit's (L2 rules and traces, L3
+// settings) are left out. A name found twice is refused: it could be compared
+// against the wrong file.
+const byName = (list) => {
+  const m = new Map();
+  for (const p of list) {
+    if (m.has(basename(p))) { console.error(`hana-compare: ${basename(p)} twice: ${m.get(basename(p))} and ${p}`); process.exit(2); }
+    m.set(basename(p), p);
+  }
+  return m;
+};
+const ours = byName(files(input).filter((p) => !/\.(json|ya?ml)$/.test(p)));
 
 const cutBlanks = (s) => s.split("\n").map((l) => l.replace(/[ \t]+$/, "")).join("\n");
 const cutBaseinfo = (s) => s.replace(/\n?\/\*\+\[internal\][\s\S]*?\*\/\s*$/, "\n");
@@ -64,10 +78,9 @@ const firstDiff = (a, b) => {
 };
 
 const rows = {same: [], blanks: [], baseinfo: [], layout: [], xml: [], differs: [], extra: [], missing: []};
-const written = new Set();
+const written = new Set(byName(files(join(out, "src"))).keys());
 for (const p of files(join(out, "src"))) {
   const name = basename(p);
-  written.add(name);
   const mine = ours.get(name);
   if (!mine) { rows.extra.push(name); continue; }
   const a = readFileSync(mine, "utf8"), b = readFileSync(p, "utf8");
