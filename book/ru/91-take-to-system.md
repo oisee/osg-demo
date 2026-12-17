@@ -21,22 +21,23 @@ rm -rf "$(dirname "$STAGE")"
 Получив саму папку, инструмент рассматривает ее как пак (pack): он компилирует `src/zosd_fleet.stg.yaml` в объекты SEGW, отдает предпочтение написанному вручную `ZCL_ZOSD_FLEET_DPC_EXT` перед сгенерированным и превращает `webapp/` в BSP-приложение с его узлом ICF. Ожидается такой вывод (так его напечатал инструмент на этом теге): сводка по zip, затем что попало в архив, по типам объектов (инструмент дополняет (pad) имена IWSV/IWMO пробелами перед их версией, а строка SICF заканчивается идентификатором узла), по строке `NOT carried` на каждый файл начальных данных и подсказка для импорта:
 
 ```
-/tmp/osg-demo.zip: 73 files, 63.1 KB, deploy unit "osg-demo"
+/tmp/osg-demo.zip: 75 files, 64.1 KB, deploy unit "osg-demo"
   CLAS  zcl_osd_fleet_audit, zcl_osd_fleet_bal, zcl_osd_fleet_bal_view, zcl_osd_fleet_chain, zcl_osd_fleet_fuel, zcl_osd_fleet_job, zcl_osd_fleet_l2_maint, zcl_osd_fleet_lift, zcl_osd_fleet_report, zcl_osd_fleet_summary, zcl_zosd_fleet_dpc, zcl_zosd_fleet_dpc_ext, zcl_zosd_fleet_mpc, zcl_zosd_fleet_mpc_ann, zcl_zosd_fleet_mpc_ext, zosd_demo_hello
   DDLS  zc_osd_fleetcube, zi_osd_fleet_stop, zi_osd_fleet_voyage
+  DTEL  zosd_fleet_status, zosd_fleet_status_txt
   IWMO  zosd_fleet_mdl                  0001
   IWPR  zosd_fleet
   IWSV  zosd_fleet_srv                     0001
   PROG  zosd_fleet_alv, zosd_fleet_balv, zosd_fleet_job, zosd_fleet_ready, zosd_fleet_voyage
   SHLP  zosd_fleet_status_sh
   SICF  zosg_demo      cd9e40a087f42f00d838becd9
-  TABL  zosd_fleet_ship, zosd_fleet_stat, zosd_fleet_stop, zosd_fleet_stop_d, zosd_fleet_voy, zosd_fleet_voyage, zosd_fleet_voyage_d
+  TABL  zosd_fleet_ship, zosd_fleet_stat, zosd_fleet_stop, zosd_fleet_stopd, zosd_fleet_voy, zosd_fleet_vyg, zosd_fleet_vygd
   WAPA  zosg_demo
   NOT carried: zosd_fleet_ship.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
   NOT carried: zosd_fleet_stat.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
   NOT carried: zosd_fleet_stop.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
   NOT carried: zosd_fleet_voy.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
-  NOT carried: zosd_fleet_voyage.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
+  NOT carried: zosd_fleet_vyg.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
 
 Import it in abapGit: "New Online/Offline" -> Offline -> pick the zip,
 then give it the package. The zip does not name one, so nothing here
@@ -47,13 +48,14 @@ decides where it lands.
 
 ## Что переносится в систему, а что нет
 
-Проверено приведенными выше командами; столбец «в системе» описывает, что нужно объектам там, и из этого репозитория не опробован.
+Проверено приведенными выше командами; столбец «в системе» описывает, что нужно объектам там. 2026-12-17 архив без пяти объектов, которые регистрируют что-то вне пакета (проект SEGW, сервис и модель, приложение BSP и его узел ICF), импортирован abapGit в одноразовый пакет песочницы A4H: все объекты активировались, тест `ZOSD_DEMO_HELLO` прошел. Остальное в этом столбце из этого репозитория не опробовано.
 
 | Часть | В zip | Почему и что нужно в системе |
 |---|---|---|
 | `ZOSD_DEMO_HELLO` и его тест | да | Обычный ABAP. |
 | Таблицы `ZOSD_FLEET_SHIP`, `_VOY`, `_STAT` | да, пустые | Определения DDIC переносятся; их строки - нет (ниже). |
-| Средство поиска `ZOSD_FLEET_STATUS_SH` | да | Элементарное, над `ZOSD_FLEET_STAT`. |
+| Элементы данных `ZOSD_FLEET_STATUS`, `ZOSD_FLEET_STATUS_TXT` | да (DTEL) | Типы двух полей `ZOSD_FLEET_STAT`. Средство поиска в системе берет типы параметров из элементов данных, поэтому они нужны полям. |
+| Средство поиска `ZOSD_FLEET_STATUS_SH` | да | Элементарное, над `ZOSD_FLEET_STAT`; его параметры называют оба элемента данных. |
 | `ZCL_OSD_FLEET_REPORT` и `ltcl_fleet` | да | Тест читает таблицы, поэтому проходит только тогда, когда в них есть начальные строки (seed). |
 | `ZCL_OSD_FLEET_AUDIT` и `ltcl_audit` | да | Только чтение: подсчеты и результат; не пишет и не отображает журнал BAL. Его тестам нужны начальные строки (seed). |
 | `ZCL_OSD_FLEET_BAL` и `ZCL_OSD_FLEET_BAL_VIEW` | да | Вызывают стандартный интерфейс `CL_BALI_*`. Перед запуском зарегистрируйте в целевой системе объект BAL `ZOSD_FLEET` и подобъект `AUDIT`. Записывающий класс фиксирует три журнала; его тест ABAP Unit пишет строки и помечен `DANGEROUS`. Для ожидаемых подсчетов нужны начальные строки (seed). |
@@ -67,8 +69,8 @@ decides where it lands.
 | Куб `ZC_OSD_FLEETCUBE` | да (DDLS) | Исходный код CDS; при активации система создает его SQL-представление `ZVOSDFLEETCUBE`, а из-за `@OData.publish: true` - сервис `ZC_OSD_FLEETCUBE_CDS`, который еще нужно активировать в хабе шлюза. Там его свойства сохраняют псевдонимы CDS (`VoyageId`, `ShipId`, ...), тогда как локальный движок отдает их в верхнем регистре (`VOYAGEID`, `SHIPID`, ...). |
 | Классы AMDP `ZCL_OSD_FLEET_FUEL`, `ZCL_OSD_FLEET_SUMMARY` | да | Настоящий AMDP в системе на базе HANA: исходный код не переписывается для локального движка. Чтобы показать ожидаемые итоги, classrun нужны начальные строки (seed). |
 | Узел ICF приложения | да, как SICF `/sap/bc/ui5_ui5/sap/zosg_demo` | Имя из пространства заказчика по пути, где система хранит свои приложения UI5. |
-| Таблицы RAP `ZOSD_FLEET_VOYAGE`, `_VOYAGE_D`, `ZOSD_FLEET_STOP`, `_STOP_D` (глава 21) | да, пустые | Активные и черновые таблицы бизнес-объекта рейсов. Черновые таблицы - обычные таблицы, в которых поля черновика перечислены явно; без определения поведения система не использует их как черновые. |
-| Представления `ZI_OSD_FLEET_VOYAGE`, `ZI_OSD_FLEET_STOP` | да (DDLS) | Корневая сущность представления с композицией и дочерняя сущность с ассоциацией к родителю, поверх активных таблиц. В системе не опробованы. |
+| Таблицы RAP `ZOSD_FLEET_VYG`, `_VYGD`, `ZOSD_FLEET_STOP`, `_STOPD` (глава 21) | да, пустые | Активные и черновые таблицы бизнес-объекта рейсов, независимые от манданта, класс поставки `A`. Имя таблицы в системе не длиннее 16 символов. Черновые таблицы - обычные таблицы, в которых поля черновика перечислены явно; без определения поведения система не использует их как черновые. |
+| Представления `ZI_OSD_FLEET_VOYAGE`, `ZI_OSD_FLEET_STOP` | да (DDLS) | Корневая сущность представления с композицией и дочерняя сущность с ассоциацией к родителю, поверх активных таблиц. В системе активируются. |
 | Определение поведения `ZI_OSD_FLEET_VOYAGE` и определение службы `ZUI_OSD_FLEET_VOY` | нет | Инструмент упаковки на этом теге не знает их суффиксов файлов abapGit (`.asbdef`, `.srvdsrv`) и поэтому отвергает их. В системе службе понадобилась бы еще привязка службы (service binding), которой в этом репозитории нет. |
 | Пул поведения `ZBP_OSD_FLEET_VOYAGE` и `ZCL_OSD_FLEET_VOYAGE_EML` | нет | Оба опираются на определение поведения (`FOR BEHAVIOR OF`, `TYPE TABLE FOR CREATE` ...), поэтому в системе без него не активируются. |
 | Приложение Voyages (`voyage/`) и его плитка | нет | Движок собирает его как второе BSP-приложение пака, `ZOSD_VOYAGE4`, а zip его не сериализует; плитка, как и у приложения флота, записана в `osd-pack.json`. |

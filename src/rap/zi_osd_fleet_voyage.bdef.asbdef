@@ -3,8 +3,8 @@ strict ( 2 );
 with draft;
 
 define behavior for ZI_OSD_FLEET_VOYAGE alias Voyage
-persistent table zosd_fleet_voyage
-draft table zosd_fleet_voyage_d
+persistent table zosd_fleet_vyg
+draft table zosd_fleet_vygd
 lock master
 total etag last_changed_at
 etag master local_changed_at
@@ -32,12 +32,12 @@ etag master local_changed_at
     validation CheckShip;
   }
 
-  mapping for zosd_fleet_voyage corresponding;
+  mapping for zosd_fleet_vyg corresponding;
 }
 
 define behavior for ZI_OSD_FLEET_STOP alias Stop
 persistent table zosd_fleet_stop
-draft table zosd_fleet_stop_d
+draft table zosd_fleet_stopd
 lock dependent by _Voyage
 etag master stop_changed_at
 {

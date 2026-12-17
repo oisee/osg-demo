@@ -51,7 +51,7 @@ if (home === undefined || home === "") {
   process.exit(2);
 }
 const seed = (table) => JSON.parse(readFileSync(join(repo, "data", `${table}.tabu.json`), "utf8"));
-const voyages = seed("zosd_fleet_voyage");
+const voyages = seed("zosd_fleet_vyg");
 const stops = seed("zosd_fleet_stop");
 
 const freePort = () => new Promise((ok, fail) => {

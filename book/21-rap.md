@@ -89,8 +89,8 @@ stops through a composition:
 <!-- code: src/rap/zi_osd_fleet_voyage.ddls.asddls -->
 ```
 @AccessControl.authorizationCheck: #NOT_REQUIRED
-@EndUserText.label: 'Airship fleet: voyages as a RAP business object'
-define root view entity ZI_OSD_FLEET_VOYAGE as select from zosd_fleet_voyage
+@EndUserText.label: 'Airship fleet: RAP voyages'
+define root view entity ZI_OSD_FLEET_VOYAGE as select from zosd_fleet_vyg
   composition [0..*] of ZI_OSD_FLEET_STOP as _Stops
 {
   key voyage_uuid,
@@ -117,8 +117,8 @@ strict ( 2 );
 with draft;
 
 define behavior for ZI_OSD_FLEET_VOYAGE alias Voyage
-persistent table zosd_fleet_voyage
-draft table zosd_fleet_voyage_d
+persistent table zosd_fleet_vyg
+draft table zosd_fleet_vygd
 lock master
 total etag last_changed_at
 etag master local_changed_at
@@ -146,7 +146,7 @@ etag master local_changed_at
     validation CheckShip;
   }
 
-  mapping for zosd_fleet_voyage corresponding;
+  mapping for zosd_fleet_vyg corresponding;
 }
 ```
 
@@ -459,7 +459,7 @@ The happy path:
 <!-- code: src/rap/zcl_osd_fleet_voyage_eml.clas.testclasses.abap method draft_stops_activate_approve -->
 ```abap
   METHOD draft_stops_activate_approve.
-    DATA lv_uuid   TYPE zosd_fleet_voyage-voyage_uuid.
+    DATA lv_uuid   TYPE zosd_fleet_vyg-voyage_uuid.
     DATA ls_voyage TYPE zcl_osd_fleet_voyage_eml=>ty_voyage.
 
 * a draft for a ship of the fleet, with two ports it calls at

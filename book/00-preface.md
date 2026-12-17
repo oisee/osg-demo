@@ -17,7 +17,7 @@ statuses.
 | `ZOSD_FLEET_VOY` | 20 | `VOYAGE_ID` | ship, ports, dates, passengers, fuel, distance |
 | `ZOSD_FLEET_STAT` | 3 | `STATUS` | `A` Aloft, `D` Docked, `M` Maintenance |
 
-Chapter 21 adds a RAP voyage object with tables of its own (`ZOSD_FLEET_VOYAGE`,
+Chapter 21 adds a RAP voyage object with tables of its own (`ZOSD_FLEET_VYG`,
 `ZOSD_FLEET_STOP` and their draft tables): three voyages and six stops.
 
 `S006 Old Boiler` has no voyages, which several chapters use on purpose. The

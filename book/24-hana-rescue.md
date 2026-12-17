@@ -43,30 +43,26 @@ comparison (appendix A).
    ```sh
    cp /tmp/osg-demo.zip /tmp/osg-demo-hana.zip
    zip -q -d /tmp/osg-demo-hana.zip 'src/zosg_demo*' 'src/zosd_fleet.iwpr.xml' \
-     'src/zosd_fleet_srv*' 'src/zosd_fleet_mdl*' 'src/zosd_fleet_stop*' \
-     'src/zosd_fleet_voyage.tabl.xml' 'src/zosd_fleet_voyage_d.tabl.xml' \
-     'src/zi_osd_fleet_*' 'src/zosd_fleet_status_sh*'
+     'src/zosd_fleet_srv*' 'src/zosd_fleet_mdl*'
    unzip -Z1 /tmp/osg-demo-hana.zip | wc -l
    ```
 
-   Expected: `56`. The nine patterns remove twelve objects. The first four
-   remove five: the SEGW project, its service and model, and the BSP
-   application with its ICF node (`zosg_demo*` is both). They register
-   things outside the package (a gateway service, a node in the ICF tree),
-   and this run keeps everything inside `$ZOSG_TMP`. The other five remove
-   seven objects that do not activate on a system at this commit: four
-   tables, the two views over two of them and a search help. "What the
-   system taught the book" says why.
+   Expected: `67`. The four patterns remove five objects: the SEGW
+   project, its service and model, and the BSP application with its ICF
+   node (`zosg_demo*` is both). They register things outside the package
+   (a gateway service, a node in the ICF tree), and this run keeps
+   everything inside `$ZOSG_TMP`.
 
 2. Import it into `$ZOSG_TMP` with abapGit (an offline repository, as in
    Take it to a system). The run here used `vsp git import-zip`, a
    command-line tool that runs the system's own abapGit in a background job
    (an offline repository for the package, abapGit's checks, deserialize,
    activation). Expected, once abapGit has pulled the zip:
-   sixteen classes, five reports, three tables and the cube's CDS view,
-   all active, and the system's own two objects for that view, its SQL
-   view `ZVOSDFLEETCUBE` and a structured object. That is 27 entries in
-   the package.
+   sixteen classes, five reports, seven tables, two data elements, the
+   search help and three CDS views (the cube and the voyage's two), all
+   active, and the system's own objects for those views: the cube's SQL
+   view `ZVOSDFLEETCUBE` and a structured object for each of the three.
+   That is 38 entries in the package.
 
 ## Ask the doctor
 
@@ -104,7 +100,7 @@ comparison (appendix A).
    osd-hana-dump: warning: unencrypted connection, the password and the data travel in clear (--encrypt)
    Verdict for the ABAP rescue:
      Reachable: yes -- logged on as SAPA4H to <host>, a tenant database.
-     ABAP schema *** (owned by this login): found, release 758/0000000002, clients 000, 001, repository: 2828891 source rows (REPOSRC), 1329318 repository objects (TADIR).
+     ABAP schema *** (owned by this login): found, release 758/0000000002, clients 000, 001, repository: 2828895 source rows (REPOSRC), 1329329 repository objects (TADIR).
      ABAP server still attached: yes (informational -- you do not need it; the database alone is enough).
      This login is the ABAP schema's owner and can do more than read on the schema.
      TLS: off -- the connection is NOT encrypted.
@@ -131,19 +127,21 @@ comparison (appendix A).
    Expected, after the same warning:
 
    ```text
-   plan: 27 objects in scope (system holds 27: 27 customer, 0 sap)
+   plan: 38 objects in scope (system holds 38: 38 customer, 0 sap)
      per type:
        CLAS         16      0.1 MB
-       DDLS          1      0.0 MB
+       DDLS          3      0.0 MB
+       DTEL          2      0.0 MB
        PROG          5      0.0 MB
-       STOB          1      0.0 MB  (unsupported -- will be listed, not written)
-       TABL          3      0.0 MB
+       SHLP          1      0.0 MB
+       STOB          3      0.0 MB  (unsupported -- will be listed, not written)
+       TABL          7      0.0 MB
        VIEW          1      0.0 MB
      per package:
-       $ZOSG_TMP                            27      0.1 MB
+       $ZOSG_TMP                            38      0.1 MB
      per author (local objects):
-       <your user>                          27      0.1 MB
-     biggest packages: $ZOSG_TMP (27, 0.1 MB)
+       <your user>                          38      0.1 MB
+     biggest packages: $ZOSG_TMP (38, 0.1 MB)
    ```
 
    The pattern is SQL `LIKE`: `%` is any text and `_` any one character,
@@ -163,20 +161,20 @@ comparison (appendix A).
 
    Expected: the plan again, the warning again, a line each about the
    dependencies the sidecar closed over (`closure: …`), two about the
-   sources it read (`sources: 232 programs in 1 statements`, `sources: 232
+   sources it read (`sources: 233 programs in 1 statements`, `sources: 233
    written, 0 failed to decode`), then one line per table (`table TADIR:
-   29 rows`, `table TRDIR: 232 rows`, … `table DD28S: 0 rows`), and at the
+   40 rows`, `table TRDIR: 233 rows`, … `table DD28S: 0 rows`), and at the
    end, in a few seconds:
 
    ```text
    catalog: 0 procedures, 0 functions, 0 views, 0 tables, 0 errors
    extract-report: /tmp/fleet-rescued/extract-report.md
-   1 object of 27 could not be fully extracted (STOB 1). 26 objects written. For 24 of them this tool could not check: component texts (DD03T) 3, component texts (SEOCOMPOTX) 16, dynpros 5, foreign keys (DD05S/DD08L) 3, GUI status 5, search-help assignments (DD35L/DD36S) 3, secondary indexes (DD12L/DD17S) 3, variants 5.
+   3 objects of 38 could not be fully extracted (STOB 3). 35 objects written. For 28 of them this tool could not check: component texts (DD03T) 7, component texts (SEOCOMPOTX) 16, dynpros 5, foreign keys (DD05S/DD08L) 7, GUI status 5, search-help assignments (DD35L/DD36S) 7, secondary indexes (DD12L/DD17S) 7, variants 5.
    3
    ```
 
-   Exit code 3 means *partial*: the structured object is a type this
-   converter cannot write, so it is listed and not written. The last
+   Exit code 3 means *partial*: the structured objects are a type this
+   converter cannot write, so they are listed and not written. The last
    line's list is the tool being honest: the dump carries no screen,
    GUI-status or variant tables and no component texts, so it cannot say
    whether the reports have screens or the classes' methods have texts. It
@@ -194,7 +192,7 @@ comparison (appendix A).
    package, by abapGit's PREFIX folder logic. `.osd-hana/dump` is the raw
    dump, and `.gitignore` already names it. The report's third line, after
    its title, is the summary of step 6; its tables count every object in exactly one state
-   (here 26 written and 1 unsupported, adding up to the 27 in scope).
+   (here 35 written and 3 unsupported, adding up to the 38 in scope).
 
 ## Compare
 
@@ -210,28 +208,35 @@ comparison (appendix A).
 
    ```text
    hana-compare: /tmp/fleet-rescued against /tmp/fleet-in/src
-     written 53 files of 26 objects; sources: 25 same, 1 trailing blanks, 1 CDS baseinfo
-     same     27
+     written 65 files of 35 objects; sources: 26 same, 1 trailing blanks, 3 CDS baseinfo
+     same     28
      blanks   1
        zcl_zosd_fleet_mpc_ann.clas.abap
-     baseinfo 1
+     baseinfo 3
        zc_osd_fleetcube.ddls.asddls
-     layout   15
+       zi_osd_fleet_stop.ddls.asddls
+       zi_osd_fleet_voyage.ddls.asddls
+     layout   17
        zcl_osd_fleet_audit.clas.xml
        …
-     xml      8
+     xml      15
        zc_osd_fleetcube.ddls.xml  line 7: "<DDLANGUAGE>E</DDLANGUAGE>" -> "<LANGU>E</LANGU>"
        zcl_zosd_fleet_dpc.clas.xml  line 14: "<DESCRIPTIONS>" -> "</asx:values>"
        zcl_zosd_fleet_mpc.clas.xml  line 14: "<DESCRIPTIONS>" -> "<TPOOL>"
+       zi_osd_fleet_stop.ddls.xml  line 2: "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_DDLS\">" -> "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_DDLS\" serializer_version=\"v1.0.0\">"
+       zi_osd_fleet_voyage.ddls.xml  line 2: "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_DDLS\">" -> "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_DDLS\" serializer_version=\"v1.0.0\">"
        zosd_fleet_job.prog.xml  line 22: "<LENGTH>14</LENGTH>" -> "<LENGTH>22</LENGTH>"
        zosd_fleet_ready.prog.xml  line 22: "<LENGTH>14</LENGTH>" -> "<LENGTH>22</LENGTH>"
        zosd_fleet_ship.tabl.xml  line 63: "<INTTYPE>I</INTTYPE>" -> "<INTTYPE>X</INTTYPE>"
+       zosd_fleet_status_sh.shlp.xml  line 10: "<SELMTYPE>T</SELMTYPE>" -> "<SELMETHOD>ZOSD_FLEET_STAT</SELMETHOD>"
+       zosd_fleet_stop.tabl.xml  line 2: "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\">" -> "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\" serializer_version=\"v1.0.0\">"
+       zosd_fleet_stopd.tabl.xml  line 2: "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\">" -> "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\" serializer_version=\"v1.0.0\">"
        zosd_fleet_voy.tabl.xml  line 77: "</DD03P>" -> "<SHLPORIGIN>T</SHLPORIGIN>"
        zosd_fleet_voyage.prog.xml  line 22: "<LENGTH>14</LENGTH>" -> "<LENGTH>22</LENGTH>"
+       zosd_fleet_vyg.tabl.xml  line 2: "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\">" -> "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\" serializer_version=\"v1.0.0\">"
+       zosd_fleet_vygd.tabl.xml  line 2: "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\">" -> "<abapGit version=\"v1.0.0\" serializer=\"LCL_OBJECT_TABL\" serializer_version=\"v1.0.0\">"
      extra    1
        zvosdfleetcube.view.xml
-     missing  1
-       zosd_demo_hello.clas.testclasses.abap
    ```
 
    Exit code 0: no source differs. The next section reads it line by line.
@@ -239,81 +244,109 @@ comparison (appendix A).
    the two zips.
 
 9. Remove the fleet from the sandbox: the objects of `$ZOSG_TMP`, the
-   package, and abapGit's offline repository for it (here with
-   `vsp git delete-objects --delete-repo`, naming the 25 objects of
-   step 2 that came from the zip: the SQL view and the structured object
-   go with the CDS view, and the tool refuses to delete them by name).
-   Check that nothing is left: no object in `TADIR` with package `$ZOSG_TMP`, and no package
-   `$ZOSG_TMP`.
+   package, and abapGit's offline repository for it. The run here used
+   `vsp git delete-objects --delete-repo`, naming the 34 objects of step 2
+   that came from the zip (the SQL view and the structured objects go with
+   their CDS views, and the tool refuses to delete them by name). Two of
+   them it could not delete:
+
+   - The voyage's two views use each other, the root through its
+     composition and the child through its parent association, and the
+     system deletes neither while the other names it. A stand-in source
+     for the root, `define root view entity ZI_OSD_FLEET_VOYAGE as select
+     from t000 { key mandt as voyage_uuid }`, written and left inactive
+     (the tables are gone by then), no longer names the child; then the
+     child and the root could be deleted, in that order.
+   - The tool has no delete for a search help; a short ABAP run calling
+     `RS_DD_DELETE_OBJ` removed it.
+
+   Check that nothing is left: no object in `TADIR` with package
+   `$ZOSG_TMP`, and no package `$ZOSG_TMP`.
 
 ## What came back
 
-The zip held 28 ABAP and CDS source files, and 27 of them reached the
-system; the 28th is the test class under `missing` below. Of those 27, 25
-came back byte for byte, the hand-written classes and reports and the
-generated SEGW classes alike. The other two differ in what the system did
+The zip held 30 ABAP and CDS source files, and all 30 came back. 26 of
+them came back byte for byte, the hand-written classes and reports and the
+generated SEGW classes alike. The other four differ in what the system did
 with them, not in what the tool did:
 
 - **`ZCL_ZOSD_FLEET_MPC_ANN`** had lines of blanks in the zip, and the
   system stores a source line without its trailing blanks. The rescued
   file is what the system holds; `blanks` means "the same once trailing
   blanks are cut".
-- **`ZC_OSD_FLEETCUBE`**: on activation the system appends a comment block
-  of its own to a CDS source, `/*+[internal] { "BASEINFO": … }*/`, naming
-  the view's sources. The rescued file has it; cut it, and the source is
-  the same.
+- **The three CDS views**: on activation the system appends a comment
+  block of its own to a CDS source, `/*+[internal] { "BASEINFO": … }*/`,
+  naming the view's sources. The rescued files have it; cut it, and the
+  source is the same.
 
 The XML is abapGit's layout, written by the converter from the system's
 tables rather than by abapGit, so it is compared after its byte order mark
-and the whitespace between tags are dropped (`layout`, 15 files). Eight
+and the whitespace between tags are dropped (`layout`, 17 files). Fifteen
 files still differ (`xml`), and each difference has an owner:
 
 - **Values the system keeps its own way.** The three job reports'
   selection texts come back with the length the system stored (`P_RUN`:
   22, the zip said 14; the others likewise), a 4-byte integer's internal type is `X` in the dictionary (the
-  zip said `I`), and the voyage table's two date fields come back with a
+  zip said `I`), and the voyage tables' date fields come back with a
   `SHLPORIGIN` of `T` that the system set on activation.
+- **What the system fills in.** The four RAP tables are written compactly
+  in this repository, with the fields a table needs and no more. The
+  system keeps more: the buffering setting, the activation state, and for
+  every field `ADMINFIELD` and a `MASK`. The rescued XML has all of them,
+  where abapGit would write them too. (The line `hana-compare` shows for
+  these files, and for the two RAP views, is only the first difference:
+  the converter's header names a serializer version, the repository's does
+  not.)
 - **Parts the extract does not write.** The two generated SEGW classes'
   method descriptions are component texts, which the dump does not carry
-  (step 6's "could not check"). The cube's DDLS XML is written with other
-  tags (`LANGU` and `SOURCE_TYPE` where the zip had `DDLANGUAGE`) and has
-  no description at all: at this tag the converter reads the CDS source but not its text
-  table, so `DDTEXT` is lost
+  (step 6's "could not check"). The three views' DDLS XML is written with
+  other tags (`LANGU` and `SOURCE_TYPE` where the zip had `DDLANGUAGE`)
+  and has no description at all: at this tag the converter reads the CDS
+  source but not its text table, so `DDTEXT` is lost
   ([open-steamgate#1045](https://github.com/oisee/open-steamgate/issues/1045)).
+- **The search help** comes back with its header's fields in another
+  order, with a `DD31V` block that names the help as its own included
+  help and a `DD33V` block, neither of which an elementary help has in the
+  zip, and with `ROLLCHANGE` `X` where the zip said `N`. Whether abapGit
+  takes the rescued file back as it is was not tried here.
 
 `extra` is the cube's SQL view, which the system generated from the CDS
 source. It was never in the zip; the extract writes it as a VIEW because the
-system has it. The structured object, the cube's other generated part, is
-the one `unsupported` object of step 6.
+system has it. The voyage's two views are view entities, which have no SQL
+view. The structured objects, the views' other generated part, are the
+three `unsupported` objects of step 6.
 
-`missing` is the surprise. `ZOSD_DEMO_HELLO` went in with its test class,
-and came back without it. The extract is not at fault: the system has no
-test-class include for that class at all. abapGit creates a class's test
-include only when the class's XML says `WITH_UNIT_TESTS`, and this
-repository's `zosd_demo_hello.clas.xml` does not; the other classes with
-tests do. abapGit dropped the file without an error. The rescue was faithful
-to the system, and the system was not faithful to the repository.
+Nothing is `missing`. In this chapter's first run, `ZOSD_DEMO_HELLO` came
+back without its test class, and the extract was not at fault: the system
+had no test-class include for that class at all. abapGit creates a class's
+test include only when the class's XML says `WITH_UNIT_TESTS`, and this
+repository's `zosd_demo_hello.clas.xml` did not; abapGit dropped the file
+without an error. The rescue was faithful to the system, and the system was
+not faithful to the repository. The flag is set now.
 
 ## What the system taught the book
 
-Step 1 left twelve objects out. Seven of them are there because the first
-import, with them in, stopped partway: at this commit they do not activate
-on a system.
+The first run of this chapter, on 2026-11-29, could not take the whole
+fleet: its import stopped in the dictionary, with the classes in and the
+reports never reached, and seven objects were the reason. The book fixed
+them, not the tools:
 
-- **Three of chapter 21's tables have names longer than 16 characters**:
+- **Three of chapter 21's tables had names longer than 16 characters**:
   `ZOSD_FLEET_VOYAGE`, `ZOSD_FLEET_VOYAGE_D` and `ZOSD_FLEET_STOP_D`.
-  A table name has at most 16; the local engine never checked. The fourth,
-  `ZOSD_FLEET_STOP`, has no delivery class. The two views over them,
-  `ZI_OSD_FLEET_VOYAGE` and `ZI_OSD_FLEET_STOP`, cannot activate without
-  them.
-- **The status search help** names its parameters without data elements,
-  over a table whose fields are typed directly, and the system refuses it.
+  A table name has at most 16; the local engine never checked. They are
+  `ZOSD_FLEET_VYG`, `ZOSD_FLEET_VYGD` and `ZOSD_FLEET_STOPD` now. None of
+  the four RAP tables had a delivery class, and the system stopped at the
+  fourth, `ZOSD_FLEET_STOP`, for it; all four have `A` now. The two views
+  over them activate with them.
+- **The status search help** named its parameters without data elements,
+  over a table whose fields were typed directly, and the system refused
+  it. Two data elements, `ZOSD_FLEET_STATUS` and `ZOSD_FLEET_STATUS_TXT`,
+  now type both the table's fields and the help's parameters.
 
-abapGit activates the dictionary first, and the first import stopped
-there: the classes were in, the reports never came. With these seven left
-out, the import was clean. Take it to a system lists them as travelling; they do
-not yet. That, and `WITH_UNIT_TESTS`, is for the book to fix, not for the
-tools.
+Two smaller things came with them: the voyage views' labels were longer
+than the 40 characters a label may have, which the system only warned
+about, and the missing `WITH_UNIT_TESTS` above. This run is the second one,
+on 2026-12-17, with the fixes in.
 
 ## Without the schema owner
 
@@ -366,4 +399,4 @@ const firstDiff = (a, b) => {
 ```
 
 Steps 2, 4 to 7 and 9 need a sandbox; the run above was made on an A4H
-sandbox on 2026-11-29. None is part of CI.
+sandbox on 2026-12-17. None is part of CI.

@@ -21,22 +21,23 @@ rm -rf "$(dirname "$STAGE")"
 Given the folder itself, the tool treats it as a pack: it compiles `src/zosd_fleet.stg.yaml` into the SEGW objects, lets the hand-written `ZCL_ZOSD_FLEET_DPC_EXT` win over the generated one, and turns `webapp/` into a BSP application with its ICF node. Expected, as the tool printed it at that tag: the zip's summary, then what it carried, by object type (the tool pads IWSV/IWMO names before their version, and the SICF line ends with the node's id), one `NOT carried` line per seed file, and a hint for the import:
 
 ```
-/tmp/osg-demo.zip: 73 files, 63.1 KB, deploy unit "osg-demo"
+/tmp/osg-demo.zip: 75 files, 64.1 KB, deploy unit "osg-demo"
   CLAS  zcl_osd_fleet_audit, zcl_osd_fleet_bal, zcl_osd_fleet_bal_view, zcl_osd_fleet_chain, zcl_osd_fleet_fuel, zcl_osd_fleet_job, zcl_osd_fleet_l2_maint, zcl_osd_fleet_lift, zcl_osd_fleet_report, zcl_osd_fleet_summary, zcl_zosd_fleet_dpc, zcl_zosd_fleet_dpc_ext, zcl_zosd_fleet_mpc, zcl_zosd_fleet_mpc_ann, zcl_zosd_fleet_mpc_ext, zosd_demo_hello
   DDLS  zc_osd_fleetcube, zi_osd_fleet_stop, zi_osd_fleet_voyage
+  DTEL  zosd_fleet_status, zosd_fleet_status_txt
   IWMO  zosd_fleet_mdl                  0001
   IWPR  zosd_fleet
   IWSV  zosd_fleet_srv                     0001
   PROG  zosd_fleet_alv, zosd_fleet_balv, zosd_fleet_job, zosd_fleet_ready, zosd_fleet_voyage
   SHLP  zosd_fleet_status_sh
   SICF  zosg_demo      cd9e40a087f42f00d838becd9
-  TABL  zosd_fleet_ship, zosd_fleet_stat, zosd_fleet_stop, zosd_fleet_stop_d, zosd_fleet_voy, zosd_fleet_voyage, zosd_fleet_voyage_d
+  TABL  zosd_fleet_ship, zosd_fleet_stat, zosd_fleet_stop, zosd_fleet_stopd, zosd_fleet_voy, zosd_fleet_vyg, zosd_fleet_vygd
   WAPA  zosg_demo
   NOT carried: zosd_fleet_ship.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
   NOT carried: zosd_fleet_stat.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
   NOT carried: zosd_fleet_stop.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
   NOT carried: zosd_fleet_voy.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
-  NOT carried: zosd_fleet_voyage.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
+  NOT carried: zosd_fleet_vyg.tabu.json has no .conf.json, so abapGit has rows and no instruction to take them
 
 Import it in abapGit: "New Online/Offline" -> Offline -> pick the zip,
 then give it the package. The zip does not name one, so nothing here
@@ -47,13 +48,14 @@ decides where it lands.
 
 ## What travels and what does not
 
-Checked with the commands above; the "on a system" column is what the objects need there, and has not been tried from this repository.
+Checked with the commands above; the "on a system" column is what the objects need there. On 2026-12-17 the zip, without the five objects that register something outside the package (the SEGW project, service and model, the BSP application and its ICF node), was imported with abapGit into a throwaway package on an A4H sandbox: every object activated, and `ZOSD_DEMO_HELLO`'s test passed. Nothing else in this column has been tried from this repository.
 
 | Part | In the zip | Why, and what it needs on a system |
 |---|---|---|
 | `ZOSD_DEMO_HELLO` and its test | yes | Plain ABAP. |
 | Tables `ZOSD_FLEET_SHIP`, `_VOY`, `_STAT` | yes, empty | The DDIC definitions travel; their rows do not (below). |
-| Search help `ZOSD_FLEET_STATUS_SH` | yes | Elementary, over `ZOSD_FLEET_STAT`. |
+| Data elements `ZOSD_FLEET_STATUS`, `ZOSD_FLEET_STATUS_TXT` | yes (DTEL) | The types of `ZOSD_FLEET_STAT`'s two fields. A system's search help takes its parameters' types from data elements, so the fields need them. |
+| Search help `ZOSD_FLEET_STATUS_SH` | yes | Elementary, over `ZOSD_FLEET_STAT`; its parameters name the two data elements. |
 | `ZCL_OSD_FLEET_REPORT` and `ltcl_fleet` | yes | The test reads the tables, so it passes only once the seed rows are there. |
 | `ZCL_OSD_FLEET_AUDIT` and `ltcl_audit` | yes | Read-only counts and a result; neither writes nor displays a BAL log. Its tests need the seed rows. |
 | `ZCL_OSD_FLEET_BAL` and `ZCL_OSD_FLEET_BAL_VIEW` | yes | Call the standard `CL_BALI_*` surface. Register BAL object `ZOSD_FLEET` and subobject `AUDIT` on the target system before running. The writer commits three logs; its ABAP Unit test writes rows and is `DANGEROUS`. Seed rows are needed for the expected counts. |
@@ -67,8 +69,8 @@ Checked with the commands above; the "on a system" column is what the objects ne
 | Cube `ZC_OSD_FLEETCUBE` | yes (DDLS) | The CDS source; a system creates its SQL view `ZVOSDFLEETCUBE` on activation, and, because of `@OData.publish: true`, the service `ZC_OSD_FLEETCUBE_CDS`, which still has to be activated in the gateway hub. There its properties keep the CDS aliases (`VoyageId`, `ShipId`, ...), where the local engine serves them in upper case (`VOYAGEID`, `SHIPID`, ...). |
 | AMDP classes `ZCL_OSD_FLEET_FUEL`, `ZCL_OSD_FLEET_SUMMARY` | yes | Real AMDP on a HANA-based system: the source is not rewritten for the local engine. The classruns need seed rows to show the expected totals. |
 | The app's ICF node | yes, as SICF `/sap/bc/ui5_ui5/sap/zosg_demo` | A customer name under the path where a system keeps its UI5 applications. |
-| RAP tables `ZOSD_FLEET_VOYAGE`, `_VOYAGE_D`, `ZOSD_FLEET_STOP`, `_STOP_D` (chapter 21) | yes, empty | The active and draft tables of the voyage business object. The draft tables are plain tables with the draft fields spelled out; without the behavior definition nothing on a system uses them as draft tables. |
-| Views `ZI_OSD_FLEET_VOYAGE`, `ZI_OSD_FLEET_STOP` | yes (DDLS) | The root view entity with its composition and the child with its parent association, over the active tables. Not tried on a system. |
+| RAP tables `ZOSD_FLEET_VYG`, `_VYGD`, `ZOSD_FLEET_STOP`, `_STOPD` (chapter 21) | yes, empty | The active and draft tables of the voyage business object, client-independent, delivery class `A`. A table name has at most 16 characters on a system. The draft tables are plain tables with the draft fields spelled out; without the behavior definition nothing on a system uses them as draft tables. |
+| Views `ZI_OSD_FLEET_VOYAGE`, `ZI_OSD_FLEET_STOP` | yes (DDLS) | The root view entity with its composition and the child with its parent association, over the active tables. They activate on a system. |
 | Behavior definition `ZI_OSD_FLEET_VOYAGE` and service definition `ZUI_OSD_FLEET_VOY` | no | The packaging tool at this tag does not know their abapGit file suffixes (`.asbdef`, `.srvdsrv`), so it refuses them. On a system the service would also need a service binding, which this repository does not have. |
 | Behavior pool `ZBP_OSD_FLEET_VOYAGE` and `ZCL_OSD_FLEET_VOYAGE_EML` | no | Both are written against the behavior definition (`FOR BEHAVIOR OF`, `TYPE TABLE FOR CREATE` ...), so on a system neither activates without it. |
 | The Voyages app (`voyage/`) and its tile | no | The engine builds it as the pack's second BSP application, `ZOSD_VOYAGE4`, which the zip does not serialize; the tile is in `osd-pack.json`, like the fleet's. |

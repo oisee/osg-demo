@@ -8,7 +8,7 @@
 CLASS ltcl_voyage DEFINITION FOR TESTING DURATION SHORT RISK LEVEL DANGEROUS FINAL.
   PRIVATE SECTION.
     DATA mo_voyages TYPE REF TO zcl_osd_fleet_voyage_eml.
-    DATA mt_uuid    TYPE STANDARD TABLE OF zosd_fleet_voyage-voyage_uuid WITH DEFAULT KEY.
+    DATA mt_uuid    TYPE STANDARD TABLE OF zosd_fleet_vyg-voyage_uuid WITH DEFAULT KEY.
 
     METHODS setup.
     METHODS teardown.
@@ -16,7 +16,7 @@ CLASS ltcl_voyage DEFINITION FOR TESTING DURATION SHORT RISK LEVEL DANGEROUS FIN
     METHODS db_count
       IMPORTING
         iv_table        TYPE csequence
-        iv_uuid         TYPE zosd_fleet_voyage-voyage_uuid
+        iv_uuid         TYPE zosd_fleet_vyg-voyage_uuid
       RETURNING
         VALUE(rv_count) TYPE i.
     METHODS draft_stops_activate_approve FOR TESTING RAISING cx_static_check.
@@ -32,20 +32,20 @@ CLASS ltcl_voyage IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD teardown.
-    DATA lv_uuid TYPE zosd_fleet_voyage-voyage_uuid.
+    DATA lv_uuid TYPE zosd_fleet_vyg-voyage_uuid.
     DATA lv_admin TYPE zosd_draft_adm-draftuuid.
     zcl_osd_rap_eml=>rollback( ).
     zcl_osd_rap_eml=>reset( ).
     LOOP AT mt_uuid INTO lv_uuid.
-      SELECT SINGLE draftadministrativedatauuid FROM zosd_fleet_voyage_d
+      SELECT SINGLE draftadministrativedatauuid FROM zosd_fleet_vygd
              INTO lv_admin WHERE voyage_uuid = @lv_uuid.
       IF sy-subrc = 0 AND lv_admin IS NOT INITIAL.
         DELETE FROM zosd_draft_adm WHERE draftuuid = @lv_admin.
       ENDIF.
-      DELETE FROM zosd_fleet_voyage   WHERE voyage_uuid = @lv_uuid.
-      DELETE FROM zosd_fleet_voyage_d WHERE voyage_uuid = @lv_uuid.
-      DELETE FROM zosd_fleet_stop     WHERE voyage_uuid = @lv_uuid.
-      DELETE FROM zosd_fleet_stop_d   WHERE voyage_uuid = @lv_uuid.
+      DELETE FROM zosd_fleet_vyg   WHERE voyage_uuid = @lv_uuid.
+      DELETE FROM zosd_fleet_vygd  WHERE voyage_uuid = @lv_uuid.
+      DELETE FROM zosd_fleet_stop  WHERE voyage_uuid = @lv_uuid.
+      DELETE FROM zosd_fleet_stopd WHERE voyage_uuid = @lv_uuid.
     ENDLOOP.
     COMMIT WORK.
   ENDMETHOD.
@@ -54,19 +54,19 @@ CLASS ltcl_voyage IMPLEMENTATION.
     DATA lv_count TYPE i.
     CASE iv_table.
       WHEN 'vosd_fleet_voyage'.
-        SELECT COUNT(*) FROM zosd_fleet_voyage INTO lv_count WHERE voyage_uuid = @iv_uuid.
+        SELECT COUNT(*) FROM zosd_fleet_vyg INTO lv_count WHERE voyage_uuid = @iv_uuid.
       WHEN 'vosd_fleet_voyage_d'.
-        SELECT COUNT(*) FROM zosd_fleet_voyage_d INTO lv_count WHERE voyage_uuid = @iv_uuid.
+        SELECT COUNT(*) FROM zosd_fleet_vygd INTO lv_count WHERE voyage_uuid = @iv_uuid.
       WHEN 'vosd_fleet_stop'.
         SELECT COUNT(*) FROM zosd_fleet_stop INTO lv_count WHERE voyage_uuid = @iv_uuid.
       WHEN 'vosd_fleet_stop_d'.
-        SELECT COUNT(*) FROM zosd_fleet_stop_d INTO lv_count WHERE voyage_uuid = @iv_uuid.
+        SELECT COUNT(*) FROM zosd_fleet_stopd INTO lv_count WHERE voyage_uuid = @iv_uuid.
     ENDCASE.
     rv_count = lv_count.
   ENDMETHOD.
 
   METHOD draft_stops_activate_approve.
-    DATA lv_uuid   TYPE zosd_fleet_voyage-voyage_uuid.
+    DATA lv_uuid   TYPE zosd_fleet_vyg-voyage_uuid.
     DATA ls_voyage TYPE zcl_osd_fleet_voyage_eml=>ty_voyage.
 
 * a draft for a ship of the fleet, with two ports it calls at
@@ -103,7 +103,7 @@ CLASS ltcl_voyage IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD unknown_ship_writes_nothing.
-    DATA lv_uuid    TYPE zosd_fleet_voyage-voyage_uuid.
+    DATA lv_uuid    TYPE zosd_fleet_vyg-voyage_uuid.
     DATA ls_failed   TYPE zcl_osd_fleet_voyage_eml=>ty_failed.
     DATA ls_reported TYPE zcl_osd_fleet_voyage_eml=>ty_reported.
 
@@ -132,7 +132,7 @@ CLASS ltcl_voyage IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD cancelled_is_not_approved.
-    DATA lv_uuid  TYPE zosd_fleet_voyage-voyage_uuid.
+    DATA lv_uuid  TYPE zosd_fleet_vyg-voyage_uuid.
     DATA ls_voyage TYPE zcl_osd_fleet_voyage_eml=>ty_voyage.
 
     lv_uuid = mo_voyages->create_draft( iv_ship = 'S003' iv_route = 'Cloudhaven - Tinmere' ).

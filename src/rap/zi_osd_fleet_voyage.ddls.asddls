@@ -1,6 +1,6 @@
 @AccessControl.authorizationCheck: #NOT_REQUIRED
-@EndUserText.label: 'Airship fleet: voyages as a RAP business object'
-define root view entity ZI_OSD_FLEET_VOYAGE as select from zosd_fleet_voyage
+@EndUserText.label: 'Airship fleet: RAP voyages'
+define root view entity ZI_OSD_FLEET_VOYAGE as select from zosd_fleet_vyg
   composition [0..*] of ZI_OSD_FLEET_STOP as _Stops
 {
   key voyage_uuid,

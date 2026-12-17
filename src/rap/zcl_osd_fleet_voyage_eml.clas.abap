@@ -21,7 +21,7 @@ CLASS zcl_osd_fleet_voyage_eml DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_mapped   TYPE RESPONSE FOR MAPPED EARLY zi_osd_fleet_voyage.
     TYPES ty_failed   TYPE RESPONSE FOR FAILED EARLY zi_osd_fleet_voyage.
     TYPES ty_reported TYPE RESPONSE FOR REPORTED EARLY zi_osd_fleet_voyage.
-    TYPES ty_uuid     TYPE zosd_fleet_voyage-voyage_uuid.
+    TYPES ty_uuid     TYPE zosd_fleet_vyg-voyage_uuid.
 
 * MODIFY ... CREATE AUTO FILL CID FIELDS ( ship_id route ): a new draft,
 * its key drawn by managed numbering
@@ -53,14 +53,14 @@ CLASS zcl_osd_fleet_voyage_eml DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING
         iv_uuid       TYPE ty_uuid
       RETURNING
-        VALUE(rv_status) TYPE zosd_fleet_voyage-status.
+        VALUE(rv_status) TYPE zosd_fleet_vyg-status.
 
 * MODIFY ... EXECUTE cancel FROM ... RESULT: X
     METHODS cancel
       IMPORTING
         iv_uuid       TYPE ty_uuid
       RETURNING
-        VALUE(rv_status) TYPE zosd_fleet_voyage-status.
+        VALUE(rv_status) TYPE zosd_fleet_vyg-status.
 
 * READ ... ALL FIELDS WITH ... RESULT: draft or active, by %is_draft
     METHODS read_voyage
