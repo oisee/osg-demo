@@ -1,5 +1,5 @@
 @AccessControl.authorizationCheck: #NOT_REQUIRED
-@EndUserText.label: 'Airship fleet: the ports a voyage calls at'
+@EndUserText.label: 'Airship fleet: ports of a voyage'
 define view entity ZI_OSD_FLEET_STOP as select from zosd_fleet_stop
   association to parent ZI_OSD_FLEET_VOYAGE as _Voyage
     on $projection.voyage_uuid = _Voyage.voyage_uuid

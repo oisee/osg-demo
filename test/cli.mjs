@@ -5,7 +5,7 @@
 //
 // open-steamgate's osabap (tools/gogen/osabap.mjs) compiles
 // cli/fleet/zosd_fleet_cli.prog.abap, with the fleet tables' definitions
-// (copies of src/ddic) and its selection texts (.prog.xml) beside it, through
+// and the status table's data elements (copies of src/ddic) and its selection texts (.prog.xml) beside it, through
 // the ABAP-to-Go transpiler into one native binary. It needs Go 1.26 on PATH
 // and the checkout's library clones at their pins (npm run bootstrap).
 // It also compiles cli/csv/zosd_fleet_csv.prog.abap and checks its CSV list.
@@ -13,9 +13,10 @@
 // uses them). With GOOS/GOARCH for another platform it only builds, and says
 // where the binary is.
 //
-// cli/fleet holds copies of the two fleet tables' .tabl.xml, because osabap
-// compiles only the tables beside a report; this script fails when they are
-// not the same as src/ddic's.
+// cli/fleet holds copies of the two fleet tables' .tabl.xml and of the two
+// data elements the status table uses, because osabap compiles only the
+// dictionary objects beside a report; this script fails when they are not the
+// same as src/ddic's.
 import {spawnSync} from "node:child_process";
 import {copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -35,9 +36,9 @@ if (keepAt > 0 && !process.argv[keepAt + 1]) {
 }
 const work = keepAt > 0 ? resolve(process.argv[keepAt + 1]) : mkdtempSync(join(tmpdir(), "osg-demo-cli-"));
 mkdirSync(work, {recursive: true});
-for (const table of ["zosd_fleet_ship", "zosd_fleet_stat"]) {
-  if (readFileSync(join(repo, "cli", "fleet", `${table}.tabl.xml`), "utf8") !== readFileSync(join(repo, "src", "ddic", `${table}.tabl.xml`), "utf8")) {
-    console.error(`cli: cli/fleet/${table}.tabl.xml is not the same as src/ddic/${table}.tabl.xml; copy it over`);
+for (const file of ["zosd_fleet_ship.tabl.xml", "zosd_fleet_stat.tabl.xml", "zosd_fleet_status.dtel.xml", "zosd_fleet_status_txt.dtel.xml"]) {
+  if (readFileSync(join(repo, "cli", "fleet", file), "utf8") !== readFileSync(join(repo, "src", "ddic", file), "utf8")) {
+    console.error(`cli: cli/fleet/${file} is not the same as src/ddic/${file}; copy it over`);
     process.exit(1);
   }
 }
