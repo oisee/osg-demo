@@ -34,9 +34,10 @@ the host gains later.
 The report of this chapter,
 [ZOSD_FLEET_CLI](../cli/fleet/zosd_fleet_cli.prog.abap), lives in `cli/`, not
 in the pack: it is a program of its own. Its tables are the fleet's
-`ZOSD_FLEET_SHIP` and `ZOSD_FLEET_STAT`. osabap compiles only the tables
-beside a report, so `cli/fleet` holds copies of their `src/ddic` definitions;
-the check fails when the copies drift.
+`ZOSD_FLEET_SHIP` and `ZOSD_FLEET_STAT`. osabap compiles only the dictionary
+objects beside a report, so `cli/fleet` holds copies of their `src/ddic`
+definitions and of the two data elements `ZOSD_FLEET_STAT` uses; the check
+fails when the copies drift.
 
 ## Build it
 

@@ -5,7 +5,8 @@
 //
 // open-steamgate's osabap (tools/gogen/osabap.mjs) compiles
 // cli/fleet/zosd_fleet_cli.prog.abap, with the fleet tables' definitions
-// and the status table's data elements (copies of src/ddic) and its selection texts (.prog.xml) beside it, through
+// and the status table's data elements (copies of src/ddic) and its selection
+// texts (.prog.xml) beside it, through
 // the ABAP-to-Go transpiler into one native binary. It needs Go 1.26 on PATH
 // and the checkout's library clones at their pins (npm run bootstrap).
 // It also compiles cli/csv/zosd_fleet_csv.prog.abap and checks its CSV list.

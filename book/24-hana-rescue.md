@@ -100,7 +100,7 @@ comparison (appendix A).
    osd-hana-dump: warning: unencrypted connection, the password and the data travel in clear (--encrypt)
    Verdict for the ABAP rescue:
      Reachable: yes -- logged on as SAPA4H to <host>, a tenant database.
-     ABAP schema *** (owned by this login): found, release 758/0000000002, clients 000, 001, repository: 2828891 source rows (REPOSRC), 1329318 repository objects (TADIR).
+     ABAP schema *** (owned by this login): found, release 758/0000000002, clients 000, 001, repository: 2828895 source rows (REPOSRC), 1329329 repository objects (TADIR).
      ABAP server still attached: yes (informational -- you do not need it; the database alone is enough).
      This login is the ABAP schema's owner and can do more than read on the schema.
      TLS: off -- the connection is NOT encrypted.
@@ -305,8 +305,9 @@ files still differ (`xml`), and each difference has an owner:
   source but not its text table, so `DDTEXT` is lost
   ([open-steamgate#1045](https://github.com/oisee/open-steamgate/issues/1045)).
 - **The search help** comes back with its header's fields in another
-  order and with a `DD31V` block that names the help as its own included
-  help, which an elementary help does not have in the zip. Whether abapGit
+  order, with a `DD31V` block that names the help as its own included
+  help and a `DD33V` block, neither of which an elementary help has in the
+  zip, and with `ROLLCHANGE` `X` where the zip said `N`. Whether abapGit
   takes the rescued file back as it is was not tried here.
 
 `extra` is the cube's SQL view, which the system generated from the CDS
@@ -333,9 +334,10 @@ them, not the tools:
 - **Three of chapter 21's tables had names longer than 16 characters**:
   `ZOSD_FLEET_VOYAGE`, `ZOSD_FLEET_VOYAGE_D` and `ZOSD_FLEET_STOP_D`.
   A table name has at most 16; the local engine never checked. They are
-  `ZOSD_FLEET_VYG`, `ZOSD_FLEET_VYGD` and `ZOSD_FLEET_STOPD` now. The
-  fourth, `ZOSD_FLEET_STOP`, had no delivery class; all four have `A`. The
-  two views over them activate with them.
+  `ZOSD_FLEET_VYG`, `ZOSD_FLEET_VYGD` and `ZOSD_FLEET_STOPD` now. None of
+  the four RAP tables had a delivery class, and the system stopped at the
+  fourth, `ZOSD_FLEET_STOP`, for it; all four have `A` now. The two views
+  over them activate with them.
 - **The status search help** named its parameters without data elements,
   over a table whose fields were typed directly, and the system refused
   it. Two data elements, `ZOSD_FLEET_STATUS` and `ZOSD_FLEET_STATUS_TXT`,
